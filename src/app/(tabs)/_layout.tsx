@@ -1,6 +1,5 @@
 import { router, Tabs } from 'expo-router';
-import { Gift, House, Settings, User } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { type ColorValue, Image, type ImageSourcePropType, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreditsPill, Logo } from '@/components/brand';
@@ -25,6 +24,22 @@ function AppHeader() {
   );
 }
 
+// Black-on-transparent PNGs in assets/images/tabIcons. Metro picks the @2x/@3x file for the
+// screen's density, and tintColor recolors the black pixels (pink when active, gray otherwise).
+const tabIcons = {
+  home: require('@/assets/images/tabIcons/home.png'),
+  find: require('@/assets/images/tabIcons/find.png'),
+  profile: require('@/assets/images/tabIcons/profile.png'),
+  options: require('@/assets/images/tabIcons/options.png'),
+};
+
+function tabIcon(source: ImageSourcePropType) {
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Image source={source} style={{ width: size, height: size, tintColor: color }} />;
+  }
+  return TabIcon;
+}
+
 export default function TabLayout() {
   const { colors } = useTheme();
 
@@ -40,11 +55,11 @@ export default function TabLayout() {
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: 'Home', tabBarIcon: ({ color, size }) => <House color={color} size={size} /> }}
+        options={{ title: 'Home', tabBarIcon: tabIcon(tabIcons.home) }}
       />
       <Tabs.Screen
         name="find"
-        options={{ title: 'Find Gifts', tabBarIcon: ({ color, size }) => <Gift color={color} size={size} /> }}
+        options={{ title: 'Find Gifts', tabBarIcon: tabIcon(tabIcons.find) }}
         listeners={{
           // "Find Gifts" opens the questionnaire as a full screen instead of switching tabs.
           tabPress: (e) => {
@@ -55,11 +70,11 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Profile', tabBarIcon: ({ color, size }) => <User color={color} size={size} /> }}
+        options={{ title: 'Profile', tabBarIcon: tabIcon(tabIcons.profile) }}
       />
       <Tabs.Screen
         name="options"
-        options={{ title: 'Options', tabBarIcon: ({ color, size }) => <Settings color={color} size={size} /> }}
+        options={{ title: 'Options', tabBarIcon: tabIcon(tabIcons.options) }}
       />
     </Tabs>
   );
