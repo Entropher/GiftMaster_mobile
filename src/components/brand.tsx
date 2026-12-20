@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/text';
-import type { CreditsBalance } from '@/lib/types';
+import { creditsBalanceQuery } from '@/lib/data';
 import { palette, radius } from '@/theme/colors';
 import { useTheme } from '@/theme/theme-provider';
 
@@ -47,7 +47,7 @@ export function Logo({ size = 40 }: { size?: number }) {
 
 // Amber → orange credits pill from the web navigation bar. Opens the Credits screen.
 export function CreditsPill() {
-  const { data } = useQuery<CreditsBalance>({ queryKey: ['/api/credits/balance'] });
+  const { data } = useQuery(creditsBalanceQuery);
   const credits = data?.credits ?? 0;
   const freeSearches = data?.freeSearches ?? 0;
 

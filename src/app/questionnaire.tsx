@@ -2,14 +2,16 @@ import Slider from '@react-native-community/slider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, Plus, Sparkles } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChoiceGrid, HobbyChips } from '@/components/choice-grid';
+import { KeyboardScrollView } from '@/components/keyboard-scroll-view';
 import { GeneratingView, NoCreditsDialog } from '@/components/search-status';
 import { Text } from '@/components/text';
 import { Card, FieldError, FieldLabel, Input, Select } from '@/components/ui';
 import { queryClient } from '@/lib/api';
+import { giftSearchQuery } from '@/lib/data';
 import {
   buildSearchPayload,
   EMPTY_QUESTIONNAIRE,
@@ -17,7 +19,6 @@ import {
   useSearchDraft,
   type QuestionnaireData,
 } from '@/lib/search-draft';
-import type { GiftSearch } from '@/lib/types';
 import { palette, radius, type ThemeColors } from '@/theme/colors';
 import { useTheme, useThemedStyles } from '@/theme/theme-provider';
 
@@ -135,7 +136,7 @@ export default function QuestionnaireScreen() {
     setQuestionnaire(null);
     setMoreDetails(null);
     queryClient
-      .fetchQuery<{ search: GiftSearch }>({ queryKey: ['/api/gift-searches', template] })
+      .fetchQuery(giftSearchQuery(template))
       .then(({ search: s }) => {
         const isOther = !['Birthday', 'Anniversary', 'Holiday', 'Graduation'].includes(s.occasion);
         setForm({
@@ -211,10 +212,7 @@ export default function QuestionnaireScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.muted }}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets>
+      <KeyboardScrollView contentContainerStyle={styles.content}>
         {/* Progress */}
         <View style={{ gap: 16 }}>
           <View style={styles.progressHeader}>
@@ -454,7 +452,7 @@ export default function QuestionnaireScreen() {
             )}
           </View>
         </Card>
-      </ScrollView>
+      </KeyboardScrollView>
 
       <NoCreditsDialog visible={showNoCredits} onClose={() => setShowNoCredits(false)} />
     </View>

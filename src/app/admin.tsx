@@ -22,24 +22,32 @@ import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { GradientHero } from '@/components/brand';
 import { Button } from '@/components/button';
+import { KeyboardScrollView } from '@/components/keyboard-scroll-view';
 import { Text } from '@/components/text';
 import { Card, FieldError, FieldLabel, Input, Pill, SegmentedTabs, Skeleton } from '@/components/ui';
-import { apiRequest, AUTH_USER_KEY, queryClient } from '@/lib/api';
+import { AUTH_USER_KEY, queryClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import {
+  adminStatsQuery,
+  adminStatusQuery,
+  adminUsersQuery,
+  lockAdminPanel,
+  setUserAdmin,
+  unlockAdminPanel,
+} from '@/lib/data';
 import { formatDate } from '@/lib/hooks';
 import { toast } from '@/lib/toast';
-import type { AdminStats, AdminUserRow } from '@/lib/types';
 import { palette, radius } from '@/theme/colors';
 import { useTheme } from '@/theme/theme-provider';
 
-const STATUS_KEY = ['/api/admin/status'];
-const STATS_KEY = ['/api/admin/stats'];
-const USERS_KEY = ['/api/admin/users'];
+const STATUS_KEY = adminStatusQuery.queryKey;
+const STATS_KEY = adminStatsQuery.queryKey;
+const USERS_KEY = adminUsersQuery.queryKey;
 
 export default function AdminScreen() {
   const { user } = useAuth();
   const isAdmin = !!user?.isAdmin;
-  const status = useQuery<{ unlocked: boolean }>({ queryKey: STATUS_KEY, enabled: isAdmin });
+  const status = useQuery({ ...adminStatusQuery, enabled: isAdmin });
 
   useEffect(() => {
     if (!isAdmin) {
@@ -67,7 +75,7 @@ function UnlockScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const unlock = useMutation({
-    mutationFn: (vars: { username: string; password: string }) => apiRequest('POST', '/api/admin/unlock', vars),
+    mutationFn: (vars: { username: string; password: string }) => unlockAdminPanel(vars.username, vars.password),
     onSuccess: () => {
       queryClient.setQueryData(STATUS_KEY, { unlocked: true });
       toast({ title: 'Admin panel unlocked', description: 'You now have access for this session.' });
@@ -85,7 +93,7 @@ function UnlockScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.centerContent} keyboardShouldPersistTaps="handled">
+    <KeyboardScrollView contentContainerStyle={styles.centerContent}>
       <Card style={{ padding: 24, gap: 20 }} testID="card-admin-unlock">
         <View style={{ alignItems: 'center', gap: 12 }}>
           <View style={[styles.lockIcon, { backgroundColor: 'rgba(251,106,125,0.1)' }]}>
@@ -129,7 +137,7 @@ function UnlockScreen() {
           testID="button-admin-unlock"
         />
       </Card>
-    </ScrollView>
+    </KeyboardScrollView>
   );
 }
 
@@ -137,12 +145,11 @@ function AdminPanel() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [tab, setTab] = useState<'overview' | 'users'>('overview');
-  const stats = useQuery<AdminStats>({ queryKey: STATS_KEY });
-  const users = useQuery<AdminUserRow[]>({ queryKey: USERS_KEY });
+  const stats = useQuery(adminStatsQuery);
+  const users = useQuery(adminUsersQuery);
 
   const toggleAdmin = useMutation({
-    mutationFn: ({ userId, isAdmin }: { userId: string; isAdmin: boolean }) =>
-      apiRequest('PATCH', `/api/admin/users/${userId}/admin`, { isAdmin }),
+    mutationFn: ({ userId, isAdmin }: { userId: string; isAdmin: boolean }) => setUserAdmin(userId, isAdmin),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: USERS_KEY });
       queryClient.invalidateQueries({ queryKey: STATS_KEY });
@@ -154,7 +161,7 @@ function AdminPanel() {
   });
 
   const lock = useMutation({
-    mutationFn: () => apiRequest('POST', '/api/admin/lock', {}),
+    mutationFn: lockAdminPanel,
     onSuccess: () => {
       // Drop the data right away so it isn't shown after locking.
       queryClient.removeQueries({ queryKey: STATS_KEY });

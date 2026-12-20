@@ -1,10 +1,11 @@
 import { Redirect, router } from 'expo-router';
 import { ArrowLeft, Sparkles } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChoiceGrid } from '@/components/choice-grid';
+import { KeyboardScrollView } from '@/components/keyboard-scroll-view';
 import { GeneratingView, NoCreditsDialog } from '@/components/search-status';
 import { Text } from '@/components/text';
 import { Card, FieldLabel, Input } from '@/components/ui';
@@ -80,10 +81,7 @@ export default function MoreDetailsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.muted }}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets>
+      <KeyboardScrollView contentContainerStyle={styles.content}>
         <View>
           <Text style={styles.heading} testID="text-more-details-title">
             Add More Details
@@ -142,7 +140,7 @@ export default function MoreDetailsScreen() {
           <Button variant="outline" icon={ArrowLeft} label="Back to Basic Info" onPress={goBack} testID="button-back-to-basic" />
           <Button icon={Sparkles} label="Get Gift Ideas" onPress={onSubmit} testID="button-get-gift-ideas" />
         </Card>
-      </ScrollView>
+      </KeyboardScrollView>
 
       <NoCreditsDialog visible={showNoCredits} onClose={() => setShowNoCredits(false)} />
     </View>

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Logo } from '@/components/brand';
+import { KeyboardScrollView } from '@/components/keyboard-scroll-view';
 import { Text } from '@/components/text';
 import { Card, Input } from '@/components/ui';
 import { useTheme } from '@/theme/theme-provider';
@@ -20,21 +21,16 @@ export function AuthCard({
 }) {
   const { colors } = useTheme();
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled">
-        <Card style={styles.card}>
-          <View style={styles.header}>
-            {header ?? <Logo />}
-            <Text style={styles.title}>{title}</Text>
-            <Text style={{ fontSize: 14, color: colors.mutedForeground, textAlign: 'center' }}>{description}</Text>
-          </View>
-          {children}
-        </Card>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <KeyboardScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.container}>
+      <Card style={styles.card}>
+        <View style={styles.header}>
+          {header ?? <Logo />}
+          <Text style={styles.title}>{title}</Text>
+          <Text style={{ fontSize: 14, color: colors.mutedForeground, textAlign: 'center' }}>{description}</Text>
+        </View>
+        {children}
+      </Card>
+    </KeyboardScrollView>
   );
 }
 

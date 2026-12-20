@@ -18,10 +18,11 @@ import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Card, Select } from '@/components/ui';
-import { apiRequest, queryClient, SITE_URL } from '@/lib/api';
+import { queryClient, SITE_URL } from '@/lib/api';
 import { logout, useAuth } from '@/lib/auth';
+import { preferencesQuery, updatePreferences } from '@/lib/data';
 import { toast } from '@/lib/toast';
-import type { ThemePreference, UserPreferences } from '@/lib/types';
+import type { ThemePreference } from '@/lib/types';
 import { useTheme } from '@/theme/theme-provider';
 
 const BUDGET_OPTIONS = [
@@ -39,17 +40,15 @@ const THEME_OPTIONS = [
   { value: 'system', label: 'System' },
 ];
 
-type PreferenceUpdate = Partial<Pick<UserPreferences, 'theme' | 'defaultBudget' | 'emailNotifications'>>;
-
 export default function OptionsScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const { data: prefs } = useQuery<UserPreferences>({ queryKey: ['/api/preferences'] });
+  const { data: prefs } = useQuery(preferencesQuery);
 
   const mutation = useMutation({
-    mutationFn: (updates: PreferenceUpdate) => apiRequest<UserPreferences>('PATCH', '/api/preferences', updates),
+    mutationFn: updatePreferences,
     onSuccess: (updated) => {
-      queryClient.setQueryData(['/api/preferences'], updated);
+      queryClient.setQueryData(preferencesQuery.queryKey, updated);
       toast({ title: 'Preferences saved' });
     },
     onError: () => toast({ title: 'Failed to save preferences', variant: 'destructive' }),

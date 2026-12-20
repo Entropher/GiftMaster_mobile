@@ -7,9 +7,9 @@ import { AuthCard, ErrorBox, PasswordInput } from '@/components/auth-layout';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { FieldError, FieldLabel, Input } from '@/components/ui';
-import { ApiError, apiRequest, AUTH_USER_KEY, queryClient } from '@/lib/api';
+import { ApiError, AUTH_USER_KEY, queryClient } from '@/lib/api';
+import { resendActivation, signIn } from '@/lib/auth';
 import { toast } from '@/lib/toast';
-import type { User } from '@/lib/types';
 import { useTheme } from '@/theme/theme-provider';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,11 +23,10 @@ export default function LoginScreen() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   const login = useMutation({
-    mutationFn: (data: { email: string; password: string }) => apiRequest<User>('POST', '/api/auth/login', data),
+    mutationFn: (data: { email: string; password: string }) => signIn(data.email, data.password),
     onSuccess: (user) => {
       // Setting the user flips the router to the signed-in screens.
       queryClient.setQueryData(AUTH_USER_KEY, user);
-      queryClient.invalidateQueries({ queryKey: ['/api/credits/balance'] });
       toast({ title: 'Welcome back!', description: `Signed in as ${user.email}` });
     },
     onError: (err) => {
@@ -44,7 +43,7 @@ export default function LoginScreen() {
   });
 
   const resend = useMutation({
-    mutationFn: (address: string) => apiRequest('POST', '/api/auth/resend-activation', { email: address }),
+    mutationFn: resendActivation,
     onSuccess: () => toast({ title: 'Email sent', description: 'A new activation link has been sent to your inbox.' }),
     onError: () => toast({ title: 'Failed to resend', description: 'Please try again shortly.', variant: 'destructive' }),
   });

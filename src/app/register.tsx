@@ -8,7 +8,7 @@ import { AuthCard, ErrorBox, PasswordInput } from '@/components/auth-layout';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { FieldError, FieldLabel, Input } from '@/components/ui';
-import { apiRequest } from '@/lib/api';
+import { resendActivation, signUp } from '@/lib/auth';
 import { toast } from '@/lib/toast';
 import { useTheme } from '@/theme/theme-provider';
 
@@ -26,10 +26,9 @@ export default function RegisterScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
-  // The server answers 202 and emails an activation link; the user signs in after activating.
+  // Supabase emails an activation link; the user signs in after activating.
   const register = useMutation({
-    mutationFn: (data: { email: string; password: string; firstName: string; lastName?: string }) =>
-      apiRequest<{ message: string; email: string }>('POST', '/api/auth/register', data),
+    mutationFn: signUp,
     onSuccess: (data) => setPendingEmail(data.email),
     onError: (err) => {
       const msg = err.message || 'Something went wrong. Please try again.';
@@ -39,7 +38,7 @@ export default function RegisterScreen() {
   });
 
   const resend = useMutation({
-    mutationFn: (address: string) => apiRequest('POST', '/api/auth/resend-activation', { email: address }),
+    mutationFn: resendActivation,
     onSuccess: () => toast({ title: 'Email sent', description: 'A new activation link has been sent to your inbox.' }),
     onError: () => toast({ title: 'Failed to resend', description: 'Please try again shortly.', variant: 'destructive' }),
   });

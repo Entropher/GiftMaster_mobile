@@ -2,9 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-import { ApiError, apiRequest, queryClient } from '@/lib/api';
+import { ApiError, queryClient } from '@/lib/api';
+import { createGiftSearch, creditsBalanceQuery, giftSearchesQuery } from '@/lib/data';
 import { toast } from '@/lib/toast';
-import type { GiftSuggestion } from '@/lib/types';
 
 // Holds the questionnaire answers while the user visits "Add More Details" and back.
 // This replaces the website's sessionStorage keys `giftgenius:questionnaireData` / `giftgenius:moreDetailsData`.
@@ -97,11 +97,10 @@ export function useCreateGiftSearch({ onNoCredits }: { onNoCredits: () => void }
   const { setQuestionnaire, setMoreDetails } = useSearchDraft();
 
   return useMutation({
-    mutationFn: (payload: ReturnType<typeof buildSearchPayload>) =>
-      apiRequest<{ searchId: string; suggestions: GiftSuggestion[] }>('POST', '/api/gift-searches', payload),
+    mutationFn: (payload: ReturnType<typeof buildSearchPayload>) => createGiftSearch(payload),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/credits/balance'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/gift-searches'] });
+      queryClient.invalidateQueries({ queryKey: creditsBalanceQuery.queryKey });
+      queryClient.invalidateQueries({ queryKey: giftSearchesQuery.queryKey });
       setQuestionnaire(null);
       setMoreDetails(null);
       toast({ title: 'Success!', description: 'AI has generated personalized gift suggestions for you!' });

@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
-import type { UserPreferences } from '@/lib/types';
+import { preferencesQuery } from '@/lib/data';
 import { darkColors, lightColors, type ThemeColors } from '@/theme/colors';
 
 type ThemeValue = { colors: ThemeColors; scheme: 'light' | 'dark' };
@@ -26,10 +26,7 @@ export function useThemedStyles<T>(factory: (colors: ThemeColors) => T): T {
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const { isAuthenticated } = useAuth();
-  const { data: prefs } = useQuery<UserPreferences>({
-    queryKey: ['/api/preferences'],
-    enabled: isAuthenticated,
-  });
+  const { data: prefs } = useQuery({ ...preferencesQuery, enabled: isAuthenticated });
 
   const preference = isAuthenticated ? (prefs?.theme ?? 'system') : 'system';
   const scheme: 'light' | 'dark' =

@@ -6,6 +6,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Card, Skeleton } from '@/components/ui';
+import { transactionsQuery } from '@/lib/data';
 import { formatDateTime, useCreditsBalance } from '@/lib/hooks';
 import type { Transaction } from '@/lib/types';
 import { palette, radius } from '@/theme/colors';
@@ -16,7 +17,7 @@ import { useTheme } from '@/theme/theme-provider';
 export default function CreditsScreen() {
   const { colors } = useTheme();
   const balance = useCreditsBalance();
-  const transactions = useQuery<Transaction[]>({ queryKey: ['/api/credits/transactions'] });
+  const transactions = useQuery(transactionsQuery);
   const [refreshing, setRefreshing] = useState(false);
 
   const credits = balance.data?.credits ?? 0;

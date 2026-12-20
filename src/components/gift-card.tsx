@@ -9,22 +9,30 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Text } from '@/components/text';
 import { Card, Pill } from '@/components/ui';
-import { apiRequest, isUnauthorized, queryClient } from '@/lib/api';
+import { isUnauthorized, queryClient } from '@/lib/api';
+import {
+  amazonImageQuery,
+  generateSimilarGifts,
+  giftSearchQuery,
+  saveGift,
+  savedGiftsQuery,
+  unsaveGift,
+} from '@/lib/data';
 import { getShoppingInfo } from '@/lib/shopping';
 import { toast } from '@/lib/toast';
 import type { GiftSuggestion, SavedGiftWithSuggestion } from '@/lib/types';
 import { radius, type ThemeColors } from '@/theme/colors';
 import { useTheme, useThemedStyles } from '@/theme/theme-provider';
 
-const SAVED_KEY = ['/api/saved-gifts'];
+const SAVED_KEY = savedGiftsQuery.queryKey;
 
 // Save / unsave a gift. The saved-gifts list is updated immediately (optimistically) so the
 // heart responds instantly, then re-fetched from the server to stay accurate.
 export function useSaveGift({ silent }: { silent?: boolean } = {}) {
   return useMutation({
     mutationFn: async ({ suggestion, save }: { suggestion: GiftSuggestion; save: boolean }) => {
-      if (save) await apiRequest('POST', '/api/saved-gifts', { suggestionId: suggestion.id });
-      else await apiRequest('DELETE', `/api/saved-gifts/${suggestion.id}`);
+      if (save) await saveGift(suggestion.id);
+      else await unsaveGift(suggestion.id);
     },
     onMutate: async ({ suggestion, save }) => {
       await queryClient.cancelQueries({ queryKey: SAVED_KEY });
@@ -74,14 +82,13 @@ export function GiftCard({
   const shopping = getShoppingInfo(suggestion);
 
   const similarMutation = useMutation({
-    mutationFn: () =>
-      apiRequest('POST', '/api/similar-gifts', { suggestionId: suggestion.id, searchId }),
+    mutationFn: () => generateSimilarGifts(suggestion.id, searchId!),
     onSuccess: () => {
       toast({
         title: 'More Ideas Generated!',
         description: '5 similar gift suggestions have been added to your results.',
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/gift-searches', searchId] });
+      queryClient.invalidateQueries({ queryKey: giftSearchQuery(searchId!).queryKey });
     },
     onError: (error) => {
       if (isUnauthorized(error)) return;
@@ -94,18 +101,8 @@ export function GiftCard({
   });
 
   // Product photo scraped from Amazon by the server, as on the website.
-  const { data: amazonImage, isLoading: imageLoading } = useQuery<{ imageUrl: string | null }>({
-    queryKey: ['/api/amazon-product-image', shopping.query],
-    queryFn: async () => {
-      try {
-        return await apiRequest<{ imageUrl: string | null }>(
-          'GET',
-          `/api/amazon-product-image?q=${encodeURIComponent(shopping.query)}`,
-        );
-      } catch {
-        return { imageUrl: null };
-      }
-    },
+  const { data: amazonImage, isLoading: imageLoading } = useQuery({
+    ...amazonImageQuery(shopping.query),
     enabled: !suggestion.imageUrl && shopping.source === 'amazon',
   });
   const imageUrl = suggestion.imageUrl || amazonImage?.imageUrl;

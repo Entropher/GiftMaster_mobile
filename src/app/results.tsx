@@ -8,10 +8,10 @@ import { Button } from '@/components/button';
 import { GiftCard } from '@/components/gift-card';
 import { Text } from '@/components/text';
 import { Pill, Skeleton } from '@/components/ui';
-import { apiRequest, queryClient } from '@/lib/api';
+import { queryClient } from '@/lib/api';
+import { giftSearchQuery, saveGift, savedGiftsQuery } from '@/lib/data';
 import { useSavedGifts } from '@/lib/hooks';
 import { toast } from '@/lib/toast';
-import type { GiftSearch, GiftSuggestion } from '@/lib/types';
 import { useTheme } from '@/theme/theme-provider';
 
 export default function ResultsScreen() {
@@ -19,10 +19,7 @@ export default function ResultsScreen() {
   const { searchId } = useLocalSearchParams<{ searchId: string }>();
   const [savingAll, setSavingAll] = useState(false);
 
-  const { data, isLoading, error } = useQuery<{ search: GiftSearch; suggestions: GiftSuggestion[] }>({
-    queryKey: ['/api/gift-searches', searchId],
-    enabled: !!searchId,
-  });
+  const { data, isLoading, error } = useQuery({ ...giftSearchQuery(searchId), enabled: !!searchId });
   const saved = useSavedGifts();
   const savedIds = new Set(saved.data?.map((s) => s.suggestionId));
 
@@ -56,13 +53,13 @@ export default function ResultsScreen() {
     const unsaved = suggestions.filter((s) => !savedIds.has(s.id));
     setSavingAll(true);
     try {
-      await Promise.all(unsaved.map((s) => apiRequest('POST', '/api/saved-gifts', { suggestionId: s.id })));
+      await Promise.all(unsaved.map((s) => saveGift(s.id)));
       toast({ title: 'All Gifts Saved!', description: 'Added all suggestions to your saved gifts collection.' });
     } catch {
       toast({ title: 'Error', description: 'Some gifts could not be saved. Please try again.', variant: 'destructive' });
     } finally {
       setSavingAll(false);
-      queryClient.invalidateQueries({ queryKey: ['/api/saved-gifts'] });
+      queryClient.invalidateQueries({ queryKey: savedGiftsQuery.queryKey });
     }
   };
 

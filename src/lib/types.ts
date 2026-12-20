@@ -1,4 +1,4 @@
-// Shapes of the data returned by the GiftMaster API (mirrors shared/schema.ts on the server).
+// Shapes of GiftMaster's data (tables in supabase/migrations, renamed to camelCase in lib/data.ts).
 // Dates arrive as ISO strings over JSON.
 
 export type User = {
@@ -6,12 +6,10 @@ export type User = {
   email: string;
   firstName: string | null;
   lastName: string | null;
-  profileImageUrl: string | null;
   authProvider: 'local' | 'google';
   credits: number;
   freeSearchesRemaining: number;
   isAdmin: boolean;
-  emailVerified: boolean;
   createdAt: string | null;
 };
 

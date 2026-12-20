@@ -1,13 +1,13 @@
-import { MutationCache, QueryCache, QueryClient, type QueryFunction } from '@tanstack/react-query';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 
+import { supabase } from '@/lib/supabase';
 import { toast } from '@/lib/toast';
 
-// The live GiftMaster backend. The app uses the same session-cookie auth as the website:
-// iOS and Android store the `connect.sid` cookie natively and send it on every request.
-export const API_BASE_URL = 'https://giftmaster.pro';
-export const SITE_URL = API_BASE_URL;
+// The website, which hosts the Terms / Privacy / Refund pages.
+export const SITE_URL = 'https://giftmaster.pro';
 
-export const AUTH_USER_KEY = ['/api/auth/user'] as const;
+export const AUTH_USER_KEY = ['auth-user'] as const;
 
 export class ApiError extends Error {
   status: number;
@@ -20,47 +20,35 @@ export class ApiError extends Error {
   }
 }
 
-async function toApiError(res: Response): Promise<ApiError> {
-  const text = await res.text();
-  let message = text || `Request failed (${res.status})`;
-  let data: Record<string, unknown> | undefined;
-  try {
-    data = JSON.parse(text);
-    if (data && typeof data.message === 'string') message = data.message;
-  } catch {
-    // Body wasn't JSON — keep the raw text.
+// Calls one of the Edge Functions in supabase/functions (signed in as the current user).
+export async function callFunction<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>(name, { body });
+  if (!error) return data as T;
+  if (error instanceof FunctionsHttpError) {
+    const response = error.context as Response;
+    const payload = await response.json().catch(() => undefined);
+    const message = typeof payload?.message === 'string' ? payload.message : error.message;
+    throw new ApiError(response.status, message, payload);
   }
-  return new ApiError(res.status, message, data);
+  throw new ApiError(0, error.message);
 }
 
-export async function apiRequest<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers: {
-      Accept: 'application/json',
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    credentials: 'include',
-  });
-  if (!res.ok) throw await toApiError(res);
-  return (await res.json()) as T;
+// Returns a database query's rows, or throws its error as an ApiError.
+export function unwrap<T>(result: { data: unknown; error: { message: string } | null; status: number }): T {
+  if (result.error) throw new ApiError(result.status, result.error.message);
+  return result.data as T;
 }
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
 }
 
-// Same convention as the web app: the query key is the URL, split into parts.
-// ["/api/gift-searches", id] -> GET /api/gift-searches/<id>
-const defaultQueryFn: QueryFunction = ({ queryKey }) => apiRequest('GET', queryKey.join('/'));
-
-// When any request comes back 401 the session has expired: mark the user as signed out,
-// which makes the router switch to the welcome screen (like the web app's redirect to /login).
+// When any request comes back 401 the session has expired: sign out locally, which makes the
+// router switch to the welcome screen.
 function handleUnauthorized(error: unknown) {
   if (!isUnauthorized(error)) return;
   if (queryClient.getQueryData(AUTH_USER_KEY) == null) return;
-  queryClient.setQueryData(AUTH_USER_KEY, null);
+  supabase.auth.signOut({ scope: 'local' });
   toast({ title: 'Unauthorized', description: 'You are logged out. Please sign in again.', variant: 'destructive' });
 }
 
@@ -69,7 +57,6 @@ export const queryClient = new QueryClient({
   mutationCache: new MutationCache({ onError: handleUnauthorized }),
   defaultOptions: {
     queries: {
-      queryFn: defaultQueryFn,
       staleTime: Infinity,
       retry: false,
       refetchOnWindowFocus: false,
