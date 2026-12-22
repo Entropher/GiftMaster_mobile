@@ -24,6 +24,7 @@ export default function HomeScreen() {
 
   const credits = balance.data?.credits ?? 0;
   const freeSearches = balance.data?.freeSearches ?? 0;
+  const unlimited = balance.data?.unlimited ?? false;
   const searchCount = searches.data?.length ?? 0;
 
   // Pull down to refresh (e.g. after buying credits on the website).
@@ -57,7 +58,7 @@ export default function HomeScreen() {
       </GradientHero>
 
       {/* Out-of-credits alert */}
-      {balance.isSuccess && credits === 0 && freeSearches === 0 ? (
+      {balance.isSuccess && !unlimited && credits === 0 && freeSearches === 0 ? (
         <View style={styles.alertSection}>
           <View style={styles.alert}>
             <AlertCircle size={20} color={palette.amber600} />
@@ -87,11 +88,13 @@ export default function HomeScreen() {
             <Skeleton style={{ height: 36, width: 80 }} />
           ) : (
             <Text style={styles.creditsCount} testID="text-credits-count">
-              {credits}
+              {unlimited ? 'Unlimited' : credits}
             </Text>
           )}
-          <Text style={{ fontSize: 14, fontWeight: '500', color: palette.amber600 }}>Credits Available</Text>
-          {freeSearches > 0 ? (
+          <Text style={{ fontSize: 14, fontWeight: '500', color: palette.amber600 }}>
+            {unlimited ? 'Searches (admin)' : 'Credits Available'}
+          </Text>
+          {!unlimited && freeSearches > 0 ? (
             <Text style={{ fontSize: 18, fontWeight: '600', color: palette.green600 }}>
               +{freeSearches} Free Searches
             </Text>

@@ -56,7 +56,7 @@ export type SavedGiftWithSuggestion = {
   suggestion: GiftSuggestion;
 };
 
-export type CreditsBalance = { credits: number; freeSearches: number };
+export type CreditsBalance = { credits: number; freeSearches: number; unlimited: boolean };
 
 export type Transaction = {
   id: string;
@@ -66,6 +66,16 @@ export type Transaction = {
   amountUsd: string | null;
   paddleTransactionId: string | null;
   status: 'pending' | 'completed' | 'failed' | 'refunded';
+  createdAt: string | null;
+};
+
+// A birthday saved on the Dates tab. month is 1–12 (January = 1), day is 1–31.
+export type Birthday = {
+  id: string;
+  userId: string;
+  name: string;
+  month: number;
+  day: number;
   createdAt: string | null;
 };
 

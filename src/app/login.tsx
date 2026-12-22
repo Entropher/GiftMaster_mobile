@@ -97,6 +97,12 @@ export default function LoginScreen() {
         <FieldLabel>Password</FieldLabel>
         <PasswordInput value={password} onChangeText={setPassword} onSubmitEditing={submit} />
         <FieldError message={fieldErrors.password} />
+        <Text
+          style={{ fontSize: 14, color: colors.primary, fontWeight: '500', alignSelf: 'flex-end', marginTop: 8 }}
+          onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })}
+          testID="link-forgot-password">
+          Forgot password?
+        </Text>
       </View>
 
       <Button label="Sign in" loading={login.isPending} onPress={submit} testID="button-submit-login" />

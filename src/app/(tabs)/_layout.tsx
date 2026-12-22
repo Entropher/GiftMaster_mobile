@@ -1,8 +1,11 @@
 import { router, Tabs } from 'expo-router';
+import { CalendarHeart } from 'lucide-react-native';
 import { type ColorValue, Image, type ImageSourcePropType, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreditsPill, Logo } from '@/components/brand';
+import { useNotificationSetup } from '@/lib/hooks';
+import { useNotificationTaps } from '@/lib/notifications';
 import { fontFamilies } from '@/theme/colors';
 import { useTheme } from '@/theme/theme-provider';
 
@@ -42,6 +45,8 @@ function tabIcon(source: ImageSourcePropType) {
 
 export default function TabLayout() {
   const { colors } = useTheme();
+  useNotificationSetup();
+  useNotificationTaps();
 
   return (
     <Tabs
@@ -66,6 +71,13 @@ export default function TabLayout() {
             e.preventDefault();
             router.push('/questionnaire');
           },
+        }}
+      />
+      <Tabs.Screen
+        name="dates"
+        options={{
+          title: 'Dates',
+          tabBarIcon: ({ color, size }) => <CalendarHeart size={size} color={color as string} />,
         }}
       />
       <Tabs.Screen

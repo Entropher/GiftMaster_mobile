@@ -39,15 +39,21 @@ const REQUIRED_MESSAGES: Record<RequiredField, string> = {
   budget: 'Budget is required',
 };
 
+// Emoji per age range for each gender; "neutral" covers Non-binary, Prefer not to say and no selection.
 const AGES = [
-  { value: '0-5', label: '0-5', emoji: '👶' },
-  { value: '6-17', label: '6-17', emoji: '🧒' },
-  { value: '18-25', label: '18-25', emoji: '🧑' },
-  { value: '26-35', label: '26-35', emoji: '👨' },
-  { value: '36-50', label: '36-50', emoji: '🧔' },
-  { value: '51-65', label: '51-65', emoji: '👨‍🦳' },
-  { value: '65+', label: '65+', emoji: '👴' },
+  { value: '0-5', male: '👶', female: '👶', neutral: '👶' },
+  { value: '6-17', male: '👦', female: '👧', neutral: '🧒' },
+  { value: '18-25', male: '👱‍♂️', female: '👱‍♀️', neutral: '👱' },
+  { value: '26-35', male: '👨', female: '👩', neutral: '🧑' },
+  { value: '36-50', male: '🧔‍♂️', female: '👩‍🦱', neutral: '🧑‍🦱' },
+  { value: '51-65', male: '👨‍🦳', female: '👩‍🦳', neutral: '🧑‍🦳' },
+  { value: '65+', male: '👴', female: '👵', neutral: '🧓' },
 ];
+
+function ageOptions(gender: string) {
+  const key = gender === 'Male' ? 'male' : gender === 'Female' ? 'female' : 'neutral';
+  return AGES.map((a) => ({ value: a.value, label: a.value, emoji: a[key] }));
+}
 
 const GENDERS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
 
@@ -243,7 +249,7 @@ export default function QuestionnaireScreen() {
               <View>
                 <FieldLabel large>How old is the recipient?</FieldLabel>
                 <ChoiceGrid
-                  options={AGES}
+                  options={ageOptions(form.recipientGender)}
                   isSelected={(v) => form.recipientAge === v}
                   onPress={(v) => update('recipientAge', v)}
                   testIdPrefix="button-age"

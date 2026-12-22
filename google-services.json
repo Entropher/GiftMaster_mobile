@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "33536414710",
+    "project_id": "giftmaster-e87a3",
+    "storage_bucket": "giftmaster-e87a3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:33536414710:android:9c108373e06f02ac91edd7",
+        "android_client_info": {
+          "package_name": "pro.giftmaster.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkrJzlGZhQiuPs-X5uG-cCMpqpF-P6zhc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

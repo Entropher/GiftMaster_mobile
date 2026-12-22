@@ -7,7 +7,8 @@ Everything the app needs from a server lives here:
   - `gift-search` — pays for a search (free search, credit, or free for admins) and asks Claude for 10 ideas.
   - `similar-gifts` — "More Like This".
   - `amazon-image` — product photos.
-  - `admin` — the admin panel (unlock with the admin username/password, stats, users, admin switch).
+  - `admin` — the admin panel (unlock with the admin username/password, stats, users, admin switch, push notifications).
+  - `_shared/push.ts` — sends push notifications through Expo's push service to the phones in `push_tokens`.
 
 The app talks to Supabase with the **publishable** key only. The **secret** key never leaves Supabase.
 
@@ -35,6 +36,14 @@ The app talks to Supabase with the **publishable** key only. The **secret** key 
    - Supabase's built-in email sender only delivers to members of your Supabase team, 2 emails per hour. For real users, set up custom SMTP (Authentication → Emails → SMTP Settings), e.g. with Resend's SMTP details.
    - Authentication → URL Configuration → Site URL: where the activation link lands after confirming (for example `https://giftmaster.pro`). The account is activated either way.
    - Optional: raise the minimum password length to 8 to match the app (Authentication → Sign In / Providers → Email).
+   - **Password reset code** (required for "Forgot password?"): the app asks for the code from the email, not a link. In Authentication → Emails → Templates → Reset Password, replace the body with one that shows the code, for example:
+
+     ```html
+     <h2>Reset your GiftMaster password</h2>
+     <p>Enter this code in the app to choose a new password:</p>
+     <p style="font-size:24px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+     <p>The code expires in 1 hour. If you didn't ask for this, you can ignore this email.</p>
+     ```
 
 6. **Make yourself admin**: sign up in the app and activate your account, then run this in the dashboard's SQL Editor:
 

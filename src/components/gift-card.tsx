@@ -100,12 +100,15 @@ export function GiftCard({
     },
   });
 
-  // Product photo scraped from Amazon by the server, as on the website.
+  // Product photo scraped from Amazon by the server. Used for every store (Etsy, Uncommon Goods too)
+  // as a stand-in picture, since only Amazon has an image lookup for now.
   const { data: amazonImage, isLoading: imageLoading } = useQuery({
     ...amazonImageQuery(shopping.query),
-    enabled: !suggestion.imageUrl && shopping.source === 'amazon',
+    enabled: !suggestion.imageUrl,
   });
   const imageUrl = suggestion.imageUrl || amazonImage?.imageUrl;
+
+  const openShoppingLink = () => WebBrowser.openBrowserAsync(shopping.url);
 
   const handleCopyLink = async () => {
     await Clipboard.setStringAsync(shopping.url);
@@ -140,7 +143,12 @@ export function GiftCard({
         </Pressable>
       </View>
 
-      <View style={styles.imageBox}>
+      <Pressable
+        style={styles.imageBox}
+        onPress={openShoppingLink}
+        accessibilityRole="link"
+        accessibilityLabel={`${shopping.label}: ${suggestion.title}`}
+        testID={`image-shopping-link-${suggestion.id}`}>
         {imageUrl && !imgError ? (
           <Image
             source={{ uri: imageUrl }}
@@ -153,10 +161,16 @@ export function GiftCard({
         ) : imageLoading ? null : (
           <Gift size={64} color={colors.mutedForeground} style={{ opacity: 0.3 }} />
         )}
-      </View>
+      </Pressable>
 
       <View style={{ gap: 8 }}>
-        <Text style={styles.title}>{suggestion.title}</Text>
+        <Text
+          style={styles.title}
+          onPress={openShoppingLink}
+          accessibilityRole="link"
+          testID={`title-shopping-link-${suggestion.id}`}>
+          {suggestion.title}
+        </Text>
         <Text style={[styles.description, { color: colors.mutedForeground }]}>{suggestion.description}</Text>
       </View>
 
@@ -174,7 +188,7 @@ export function GiftCard({
           iconRight={ExternalLink}
           color={colors.primary}
           style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }}
-          onPress={() => WebBrowser.openBrowserAsync(shopping.url)}
+          onPress={openShoppingLink}
           testID={`button-shopping-link-${shopping.source}-${suggestion.id}`}
         />
 

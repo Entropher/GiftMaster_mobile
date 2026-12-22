@@ -22,6 +22,7 @@ export default function CreditsScreen() {
 
   const credits = balance.data?.credits ?? 0;
   const freeSearches = balance.data?.freeSearches ?? 0;
+  const unlimited = balance.data?.unlimited ?? false;
   const list = transactions.data ?? [];
   const totalPurchased = list
     .filter((t) => t.type === 'purchase' && t.status === 'completed')
@@ -52,15 +53,19 @@ export default function CreditsScreen() {
           <Skeleton style={{ height: 44, width: 96 }} />
         ) : (
           <Text style={styles.balanceValue} testID="text-balance">
-            {credits}
+            {unlimited ? 'Unlimited' : credits}
           </Text>
         )}
-        <Text style={{ fontWeight: '500', color: palette.amber600 }}>Credits Available</Text>
-        {freeSearches > 0 ? (
+        <Text style={{ fontWeight: '500', color: palette.amber600 }}>
+          {unlimited ? 'Searches (admin)' : 'Credits Available'}
+        </Text>
+        {!unlimited && freeSearches > 0 ? (
           <Text style={{ fontSize: 18, fontWeight: '600', color: palette.green600 }}>+{freeSearches} Free Searches</Text>
         ) : null}
         <Text style={{ fontSize: 13, color: palette.amber800, textAlign: 'center', marginTop: 4 }}>
-          1 credit = 1 gift search with 10 AI suggestions. Credits never expire.
+          {unlimited
+            ? 'As an admin, your searches are free and never use credits.'
+            : '1 credit = 1 gift search with 10 AI suggestions. Credits never expire.'}
         </Text>
       </LinearGradient>
 

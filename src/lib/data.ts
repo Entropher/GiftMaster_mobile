@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import type {
   AdminStats,
   AdminUserRow,
+  Birthday,
   CreditsBalance,
   GiftSearch,
   GiftSuggestion,
@@ -37,6 +38,7 @@ const TRANSACTION_COLUMNS =
   'paddleTransactionId:paddle_transaction_id, status, createdAt:created_at';
 const PREFERENCE_COLUMNS =
   'userId:user_id, theme, defaultBudget:default_budget, emailNotifications:email_notifications';
+const BIRTHDAY_COLUMNS = 'id, userId:user_id, name, month, day, createdAt:created_at';
 
 async function currentUserId() {
   const { data } = await supabase.auth.getSession();
@@ -59,10 +61,15 @@ export async function fetchCurrentUser(): Promise<User | null> {
 export const creditsBalanceQuery = queryOptions({
   queryKey: ['credits-balance'],
   queryFn: async (): Promise<CreditsBalance> => {
-    const row = unwrap<{ credits: number; free_searches_remaining: number }>(
-      await supabase.from('profiles').select('credits, free_searches_remaining').eq('id', await currentUserId()).single(),
+    const row = unwrap<{ credits: number; free_searches_remaining: number; is_admin: boolean }>(
+      await supabase
+        .from('profiles')
+        .select('credits, free_searches_remaining, is_admin')
+        .eq('id', await currentUserId())
+        .single(),
     );
-    return { credits: row.credits, freeSearches: row.free_searches_remaining };
+    // Admins are never charged for searches (see spend_search_credit in the database).
+    return { credits: row.credits, freeSearches: row.free_searches_remaining, unlimited: row.is_admin };
   },
 });
 
@@ -171,6 +178,36 @@ export async function unsaveGift(suggestionId: string) {
   unwrap(await supabase.from('saved_gifts').delete().eq('suggestion_id', suggestionId));
 }
 
+// ─── Birthdays (Dates tab) ──────────────────────────────────────────────────
+
+export const birthdaysQuery = queryOptions({
+  queryKey: ['birthdays'],
+  queryFn: async () =>
+    unwrap<Birthday[]>(
+      await supabase.from('birthdays').select(BIRTHDAY_COLUMNS).order('month').order('day'),
+    ),
+});
+
+export async function addBirthday(input: { name: string; month: number; day: number }) {
+  return unwrap<Birthday>(
+    await supabase.from('birthdays').insert({ name: input.name.trim(), month: input.month, day: input.day }).select(BIRTHDAY_COLUMNS).single(),
+  );
+}
+
+export async function deleteBirthday(id: string) {
+  unwrap(await supabase.from('birthdays').delete().eq('id', id));
+}
+
+// ─── Push notifications ─────────────────────────────────────────────────────
+
+export async function registerPushToken(token: string) {
+  unwrap(await supabase.rpc('register_push_token', { p_token: token }));
+}
+
+export async function unregisterPushToken(token: string) {
+  unwrap(await supabase.from('push_tokens').delete().eq('token', token));
+}
+
 // ─── Admin panel (admin Edge Function) ──────────────────────────────────────
 
 export const adminStatusQuery = queryOptions({
@@ -198,4 +235,10 @@ export function lockAdminPanel() {
 
 export function setUserAdmin(userId: string, isAdmin: boolean) {
   return callFunction<{ id: string; isAdmin: boolean }>('admin', { action: 'setAdmin', userId, isAdmin });
+}
+
+// Sends a push notification to the admin's own phones (test) or to everyone (announcement).
+// `sent` is how many phones Expo accepted it for.
+export function sendAdminPush(input: { audience: 'me' | 'everyone'; title: string; body: string }) {
+  return callFunction<{ sent: number }>('admin', { action: 'sendPush', ...input });
 }

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import {
   ArrowRight,
+  Bell,
   Coins,
   DollarSign,
   Gift,
@@ -11,6 +12,7 @@ import {
   LockOpen,
   RefreshCw,
   Search,
+  Send,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -24,7 +26,7 @@ import { GradientHero } from '@/components/brand';
 import { Button } from '@/components/button';
 import { KeyboardScrollView } from '@/components/keyboard-scroll-view';
 import { Text } from '@/components/text';
-import { Card, FieldError, FieldLabel, Input, Pill, SegmentedTabs, Skeleton } from '@/components/ui';
+import { Card, Dialog, FieldError, FieldLabel, Input, Pill, SegmentedTabs, Skeleton } from '@/components/ui';
 import { AUTH_USER_KEY, queryClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
@@ -32,6 +34,7 @@ import {
   adminStatusQuery,
   adminUsersQuery,
   lockAdminPanel,
+  sendAdminPush,
   setUserAdmin,
   unlockAdminPanel,
 } from '@/lib/data';
@@ -144,7 +147,7 @@ function UnlockScreen() {
 function AdminPanel() {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const [tab, setTab] = useState<'overview' | 'users'>('overview');
+  const [tab, setTab] = useState<'overview' | 'users' | 'notify'>('overview');
   const stats = useQuery(adminStatsQuery);
   const users = useQuery(adminUsersQuery);
 
@@ -252,6 +255,7 @@ function AdminPanel() {
         tabs={[
           { value: 'overview', label: 'Overview', icon: TrendingUp },
           { value: 'users', label: 'Users', icon: Users },
+          { value: 'notify', label: 'Notify', icon: Bell },
         ]}
       />
 
@@ -295,7 +299,7 @@ function AdminPanel() {
             />
           </Card>
         </>
-      ) : (
+      ) : tab === 'users' ? (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Users size={20} color={colors.primary} />
@@ -344,8 +348,90 @@ function AdminPanel() {
             <Text style={{ color: colors.mutedForeground, textAlign: 'center', paddingVertical: 32 }}>No users yet.</Text>
           )}
         </View>
+      ) : (
+        <NotifyPanel />
       )}
     </ScrollView>
+  );
+}
+
+// Push notifications: a test to the admin's own phones, or an announcement to every user.
+function NotifyPanel() {
+  const { colors } = useTheme();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [confirming, setConfirming] = useState(false);
+
+  const send = useMutation({
+    mutationFn: (audience: 'me' | 'everyone') => sendAdminPush({ audience, title: title.trim(), body: body.trim() }),
+    onSuccess: ({ sent }, audience) => {
+      setConfirming(false);
+      if (sent === 0) {
+        toast({
+          title: 'No phones to send to',
+          description:
+            audience === 'me'
+              ? 'Open the app on your phone (a development or store build, not Expo Go) and allow notifications.'
+              : 'No users have allowed notifications yet.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (audience === 'everyone') {
+        setTitle('');
+        setBody('');
+      }
+      toast({ title: 'Notification sent', description: `Delivered to ${sent} phone${sent === 1 ? '' : 's'}.` });
+    },
+    onError: (err) => {
+      setConfirming(false);
+      toast({ title: 'Send failed', description: err.message || 'Could not send the notification.', variant: 'destructive' });
+    },
+  });
+
+  const ready = !!title.trim() && !!body.trim() && !send.isPending;
+
+  return (
+    <Card style={{ padding: 20, gap: 16 }}>
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Bell size={20} color={colors.primary} />
+          <Text style={{ fontSize: 18, fontWeight: '600' }}>Push notification</Text>
+        </View>
+        <Text style={{ fontSize: 14, color: colors.mutedForeground }}>
+          Send a test to your own phone first, then send it to every user who allowed notifications.
+        </Text>
+      </View>
+      <View>
+        <FieldLabel>Title</FieldLabel>
+        <Input value={title} onChangeText={setTitle} maxLength={65} placeholder="e.g. Holiday gift ideas are here" testID="input-push-title" />
+      </View>
+      <View>
+        <FieldLabel>Message</FieldLabel>
+        <Input value={body} onChangeText={setBody} maxLength={240} multiline placeholder="What should people read?" testID="input-push-body" />
+      </View>
+      <Button
+        variant="outline"
+        icon={Send}
+        label="Send test to me"
+        disabled={!ready}
+        loading={send.isPending && send.variables === 'me'}
+        onPress={() => send.mutate('me')}
+        testID="button-push-test"
+      />
+      <Button icon={Users} label="Send to all users" disabled={!ready} onPress={() => setConfirming(true)} testID="button-push-all" />
+
+      <Dialog visible={confirming} onClose={() => !send.isPending && setConfirming(false)} testID="dialog-push-confirm">
+        <Text style={{ fontSize: 20, fontWeight: '600' }}>Send to all users?</Text>
+        <Text style={{ color: colors.mutedForeground }}>
+          Everyone who allowed notifications will get &quot;{title.trim()}&quot;. This can&apos;t be undone.
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end' }}>
+          <Button variant="outline" label="Cancel" disabled={send.isPending} onPress={() => setConfirming(false)} />
+          <Button label="Send" loading={send.isPending} onPress={() => send.mutate('everyone')} testID="button-push-confirm" />
+        </View>
+      </Dialog>
+    </Card>
   );
 }
 

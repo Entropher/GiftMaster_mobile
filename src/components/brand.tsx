@@ -50,12 +50,17 @@ export function CreditsPill() {
   const { data } = useQuery(creditsBalanceQuery);
   const credits = data?.credits ?? 0;
   const freeSearches = data?.freeSearches ?? 0;
+  const unlimited = data?.unlimited ?? false;
 
   return (
     <Pressable
       onPress={() => router.push('/credits')}
       accessibilityRole="button"
-      accessibilityLabel={`Credits: ${credits}${freeSearches > 0 ? `, plus ${freeSearches} free searches` : ''}`}
+      accessibilityLabel={
+        unlimited
+          ? 'Unlimited searches'
+          : `Credits: ${credits}${freeSearches > 0 ? `, plus ${freeSearches} free searches` : ''}`
+      }
       testID="button-credits">
       <LinearGradient
         colors={[palette.amber500, palette.orange500]}
@@ -63,8 +68,8 @@ export function CreditsPill() {
         end={{ x: 1, y: 0 }}
         style={styles.pill}>
         <Coins size={16} color="#fff" />
-        <Text style={styles.pillCount}>{credits}</Text>
-        {freeSearches > 0 ? (
+        <Text style={styles.pillCount}>{unlimited ? 'Unlimited' : credits}</Text>
+        {!unlimited && freeSearches > 0 ? (
           <View style={styles.freeChip}>
             <Text style={styles.freeText}>+{freeSearches} free</Text>
           </View>

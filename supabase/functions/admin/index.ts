@@ -6,11 +6,13 @@
 //      ADMIN_PANEL_USERNAME and ADMIN_PANEL_PASSWORD. An unlock lasts UNLOCK_HOURS or until "Lock".
 //
 // Actions: status, unlock { username, password }, lock — need gate 1 only.
-//          stats, users, setAdmin { userId, isAdmin } — need both gates.
+//          stats, users, setAdmin { userId, isAdmin },
+//          sendPush { audience: 'me' | 'everyone', title, body } — need both gates.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { withSupabase } from 'npm:@supabase/server@1';
 
-import { json, readBody } from '../_shared/http.ts';
+import { json, readBody, text } from '../_shared/http.ts';
+import { sendPush } from '../_shared/push.ts';
 
 const UNLOCK_HOURS = 12;
 const MAX_FAILED_ATTEMPTS = 5;
@@ -100,6 +102,22 @@ export default {
           if (error) throw error;
           if (!data) return json({ message: 'User not found' }, 404);
           return json({ id: data.id, isAdmin: data.is_admin });
+        }
+
+        // Push notification to the admin's own phones (a test) or to every user (an announcement).
+        case 'sendPush': {
+          const title = text(body, 'title', 65);
+          const message = text(body, 'body', 240);
+          const audience = body.audience;
+          if (!title || !message || (audience !== 'me' && audience !== 'everyone')) {
+            return json({ message: 'Invalid request data' }, 400);
+          }
+          const sent = await sendPush(db, audience === 'me' ? [userId] : null, {
+            title,
+            body: message,
+            channelId: 'announcements',
+          });
+          return json({ sent });
         }
 
         default:
